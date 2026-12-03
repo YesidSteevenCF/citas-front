@@ -1,9 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { Toast } from 'primereact/toast';
 import { Button } from 'primereact/button';
+import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import CitasTabla from '../components/CitasTabla';
 import CitaFormulario from '../components/CitaFormulario';
 import * as api from '../api/citasApi';
+
+/** Traduce un error de axios a un mensaje para el usuario. */
+const textoDeError = (error) => {
+  // Sin respuesta: API apagada, MySQL caído o CORS
+  if (!error.response) return 'No hay conexión con la API';
+  // 422: Laravel envía los errores de validación por campo
+  const errores = error.response.data?.errors;
+  if (errores) return Object.values(errores)[0][0];
+  if (error.response.status === 404) return 'La cita ya no existe';
+  return 'Error inesperado del servidor';
+};
 
 /** Página del módulo: une la API, la tabla y el formulario. */
 export default function CitasPage() {
@@ -18,8 +30,23 @@ export default function CitasPage() {
 
   // Al abrir la página se consultan citas y pacientes
   useEffect(() => {
-    api.listarCitas().then(setCitas);
-    api.listarPacientes().then(setPacientes);
+    const cargar = async () => {
+      try {
+        const [listaCitas, listaPacientes] = await Promise.all([
+          api.listarCitas(),
+          api.listarPacientes(),
+        ]);
+        setCitas(listaCitas);
+        setPacientes(listaPacientes);
+      } catch (error) {
+        toast.current.show({
+          severity: 'error',
+          summary: textoDeError(error),
+          life: 4000,
+        });
+      }
+    };
+    cargar();
   }, []);
 
   /** HU agendar cita: envía los datos a POST /api/citas */
@@ -31,27 +58,38 @@ export default function CitasPage() {
       setCitas(await api.listarCitas());
       return true;
     } catch (error) {
-      if (!error.response) {
-        // Sin respuesta: API apagada, MySQL caído o CORS
-        mostrar('error', 'No hay conexión con la API');
-      } else {
-        // 422: Laravel envía los errores de validación por campo
-        const errores = error.response.data?.errors;
-        mostrar('error', errores
-          ? Object.values(errores)[0][0]
-          : 'Error inesperado del servidor');
-      }
+      mostrar('error', textoDeError(error));
       return false;
     }
   };
 
+  /** HU eliminar cita: pide confirmación y usa DELETE /api/citas/{id} */
+  const eliminar = (id) => confirmDialog({
+    message: '¿Eliminar esta cita?',
+    header: 'Confirmar',
+    icon: 'pi pi-exclamation-triangle',
+    acceptLabel: 'Sí, eliminar',
+    rejectLabel: 'Cancelar',
+    acceptClassName: 'p-button-danger',
+    accept: async () => {
+      try {
+        await api.eliminarCita(id);
+        // Quita la fila sin volver a pedir toda la lista
+        setCitas((lista) => lista.filter((c) => c.id !== id));
+        mostrar('info', 'Cita eliminada');
+      } catch (error) {
+        mostrar('error', textoDeError(error));
+      }
+    },
+  });
+
   return (
     <section>
       <Toast ref={toast} />
+      <ConfirmDialog />
       <Button label="Nueva cita" icon="pi pi-plus"
         onClick={() => setVisible(true)} />
-      {/* Provisional: la eliminación real se implementa el viernes */}
-      <CitasTabla citas={citas} onEliminar={() => {}} />
+      <CitasTabla citas={citas} onEliminar={eliminar} />
       <CitaFormulario visible={visible}
         pacientes={pacientes} onGuardar={guardar}
         onCerrar={() => setVisible(false)} />
