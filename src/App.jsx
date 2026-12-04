@@ -7,7 +7,7 @@ const MENU = [
   { label: 'Pacientes', icon: 'pi pi-users' },
 ];
 
-/** Estructura general: menú + página. */
+/** Estructura general de la aplicación: menú principal y página de citas. */
 export default function App() {
   return (
     <main style={{ maxWidth: 1000, margin: '0 auto' }}>

@@ -6,18 +6,25 @@ import CitasTabla from '../components/CitasTabla';
 import CitaFormulario from '../components/CitaFormulario';
 import * as api from '../api/citasApi';
 
-/** Traduce un error de axios a un mensaje para el usuario. */
+/**
+ * Traduce un error de axios a un mensaje para el usuario.
+ * @param {Error} error - Error lanzado por una petición a la API.
+ * @returns {string} Mensaje listo para mostrar en el Toast.
+ */
 const textoDeError = (error) => {
   // Sin respuesta: API apagada, MySQL caído o CORS
   if (!error.response) return 'No hay conexión con la API';
-  // 422: Laravel envía los errores de validación por campo
+  // Criterio de aceptación: fecha pasada → la API responde 422
   const errores = error.response.data?.errors;
   if (errores) return Object.values(errores)[0][0];
   if (error.response.status === 404) return 'La cita ya no existe';
   return 'Error inesperado del servidor';
 };
 
-/** Página del módulo: une la API, la tabla y el formulario. */
+/**
+ * Página del módulo de citas: une la API, la tabla y el formulario.
+ * Cubre las historias de usuario listar, agendar y eliminar citas.
+ */
 export default function CitasPage() {
   const [citas, setCitas] = useState([]);
   const [pacientes, setPacientes] = useState([]);

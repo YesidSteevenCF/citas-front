@@ -10,11 +10,15 @@ paciente_id: null, fecha: '', hora: '', motivo: '',
 };
 
 /**
- * Formulario controlado para agendar una cita.
- * onGuardar debe devolver true si la API aceptó los datos.
+ * Diálogo con el formulario controlado para agendar una cita.
+ * @param {object} props
+ * @param {boolean} props.visible - Indica si el diálogo está abierto.
+ * @param {Array<object>} props.pacientes - Opciones del Dropdown.
+ * @param {(cita: object) => Promise<boolean>} props.onGuardar - Devuelve true si la API aceptó los datos.
+ * @param {() => void} props.onCerrar - Cierra el diálogo.
  */
 export default function CitaFormulario(
-{ visible, pacientes, onGuardar, onCerrar }) {
+    { visible, pacientes, onGuardar, onCerrar }) {
 const [cita, setCita] = useState(VACIA);
 
   // Cambia un campo sin perder los demás

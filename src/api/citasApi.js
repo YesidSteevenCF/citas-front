@@ -11,11 +11,18 @@ const http = axios.create({
 export const listarCitas = () =>
     http.get('/citas').then((res) => res.data);
 
-/** POST /api/citas: crea una cita (la API valida los datos). */
+/**
+ * POST /api/citas: crea una cita (la API valida los datos).
+ * @param {{paciente_id: number, fecha: string, hora: string, motivo: string}} cita
+ * @returns {Promise<object>} La cita creada (201).
+ */
 export const crearCita = (cita) =>
-    http.post('/citas', cita).then((res) => res.data);
+http.post('/citas', cita).then((res) => res.data);
 
-/** DELETE /api/citas/{id}: elimina una cita (responde 204). */
+/**
+ * DELETE /api/citas/{id}: elimina una cita (responde 204).
+ * @param {number} id - Identificador de la cita.
+ */
 export const eliminarCita = (id) => http.delete(`/citas/${id}`);
 
 /** GET /api/pacientes: lista para el Dropdown del formulario. */
